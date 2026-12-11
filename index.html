@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Дашборд электропотребления</title>
+  <script src="https://telegram.org"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--tg-theme-bg-color, #ffffff);
+      color: var(--tg-theme-text-color, #222222);
+      margin: 0;
+      padding: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+      padding: 14px;
+      border-radius: 12px;
+    }
+    .card-title {
+      font-size: 12px;
+      color: var(--tg-theme-hint-color, #707579);
+      margin-bottom: 4px;
+    }
+    .card-value {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .chart-box {
+      background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    #loader { text-align: center; padding: 40px; color: var(--tg-theme-hint-color, #707579); }
+  </style>
+</head>
+<body>
+
+  <div id="loader">Загрузка данных из таблицы...</div>
+
+  <div id="dashboard" style="display: none;">
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">Потребление (всего)</div>
+        <div class="card-value" id="totalKwh">0 кВт·ч</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Стоимость (всего)</div>
+        <div class="card-value" id="totalCost">0 руб.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Последний период</div>
+        <div class="card-value" id="lastKwh">0 кВт·ч</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Текущие показания</div>
+        <div class="card-value" id="lastMeter">0</div>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <canvas id="consumptionChart"></canvas>
+    </div>
+
+    <div class="chart-box">
+      <canvas id="costChart"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand(); // Раскрываем приложение на весь экран
+
+    // ВСТАВЬТЕ СЮДА ВАШ URL ИЗ GOOGLE APPS SCRIPT
+    const API_URL = "https://script.google.com/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec";
+    fetch(API_URL)
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+
+        if (!data.length) return;
+
+        // Расчет сводных показателей
+        const totalKwh = data.reduce((sum, item) => sum + item.consumption, 0);
+        const totalCost = data.reduce((sum, item) => sum + item.cost, 0);
+        const lastRecord = data[data.length - 1];
+
+        document.getElementById('totalKwh').innerText = `${totalKwh.toFixed(1)} кВт·ч`;
+        document.getElementById('totalCost').innerText = `${totalCost.toFixed(2)} BYN`;
+        document.getElementById('lastKwh').innerText = `${lastRecord.consumption.toFixed(1)} кВт·ч`;
+        document.getElementById('lastMeter').innerText = lastRecord.curr;
+
+        // Подготовка данных для графиков (берем последние 12 записей)
+        const recentData = data.slice(-12);
+        const labels = recentData.map(item => item.date);
+        const kwhValues = recentData.map(item => item.consumption);
+        const costValues = recentData.map(item => item.cost);
+
+        // График потребления
+        new Chart(document.getElementById('consumptionChart'), {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Потребление (кВт·ч)',
+              data: kwhValues,
+              backgroundColor: '#3b82f6',
+              borderRadius: 6
+            }]
+          },
+          options: { responsive: true }
+        });
+
+        // График стоимости
+        new Chart(document.getElementById('costChart'), {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Стоимость (BYN)',
+              data: costValues,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              fill: true,
+              tension: 0.3
+            }]
+          },
+          options: { responsive: true }
+        });
+      })
+      .catch(err => {
+        document.getElementById('loader').innerText = "Ошибка загрузки данных: " + err;
+      });
+  </script>
+</body>
+</html>
