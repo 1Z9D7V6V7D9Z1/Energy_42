@@ -34,13 +34,23 @@
       font-size: 18px;
       font-weight: 700;
     }
+    .card-sub {
+      font-size: 11px;
+      color: var(--tg-theme-hint-color, #707579);
+      margin-top: 2px;
+    }
     .chart-box {
       background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
       padding: 12px;
       border-radius: 12px;
       margin-bottom: 16px;
     }
-    #loader { text-align: center; padding: 40px; color: var(--tg-theme-hint-color, #707579); }
+    #loader {
+      text-align: center;
+      padding: 40px;
+      color: var(--tg-theme-hint-color, #707579);
+      word-break: break-word;
+    }
   </style>
 </head>
 <body>
@@ -52,18 +62,22 @@
       <div class="card">
         <div class="card-title">Потребление (всего)</div>
         <div class="card-value" id="totalKwh">0 кВт·ч</div>
+        <div class="card-sub" id="periodRange"></div>
       </div>
       <div class="card">
         <div class="card-title">Стоимость (всего)</div>
-        <div class="card-value" id="totalCost">0 руб.</div>
+        <div class="card-value" id="totalCost">0 BYN</div>
+        <div class="card-sub" id="avgCost"></div>
       </div>
       <div class="card">
-        <div class="card-title">Последний период</div>
+        <div class="card-title">Крайний расход</div>
         <div class="card-value" id="lastKwh">0 кВт·ч</div>
+        <div class="card-sub" id="lastKwhDate"></div>
       </div>
       <div class="card">
-        <div class="card-title">Текущие показания</div>
+        <div class="card-title">Актуальные показания</div>
         <div class="card-value" id="lastMeter">0</div>
+        <div class="card-sub" id="lastMeterDate"></div>
       </div>
     </div>
 
@@ -77,36 +91,61 @@
   </div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.expand(); // Раскрываем приложение на весь экран
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.expand();
+    }
 
-    // ВСТАВЬТЕ СЮДА ВАШ URL ИЗ GOOGLE APPS SCRIPT
     const API_URL = "https://script.google.com/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec";
-    fetch(API_URL)
-      .then(res => res.json())
-      .then(data => {
-        document.getElementById('loader').style.display = 'none';
+
+    fetch(API_URL, { method: 'GET', redirect: 'follow' })
+      .then(res => {
+        if (!res.ok) throw new Error("HTTP статус: " + res.status);
+        return res.json();
+      })
+      .then(rawData => {
+        const loader = document.getElementById('loader');
+        
+        // Оставляем только те месяцы, где есть хоть какие-то данные (расход, оплата или показания)
+        const data = rawData.filter(item => item.consumption > 0 || item.cost > 0 || item.curr > 0);
+
+        if (!data.length) {
+          loader.innerText = "Нет заполненных данных за периоды.";
+          return;
+        }
+
+        loader.style.display = 'none';
         document.getElementById('dashboard').style.display = 'block';
 
-        if (!data.length) return;
+        // Общие суммы
+        const totalKwh = data.reduce((sum, item) => sum + (Number(item.consumption) || 0), 0);
+        const totalCost = data.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
 
-        // Расчет сводных показателей
-        const totalKwh = data.reduce((sum, item) => sum + item.consumption, 0);
-        const totalCost = data.reduce((sum, item) => sum + item.cost, 0);
+        // Находим последнюю запись с ненулевым расходом (чтобы не брать незакрытый месяц с 0 кВт·ч)
+        const activeKwhRecords = data.filter(item => item.consumption > 0);
+        const lastActiveKwh = activeKwhRecords[activeKwhRecords.length - 1] || data[data.length - 1];
+
+        // Находим актуальные показания счетчика (берем curr, а если он 0 в текущем месяце — берем prev)
         const lastRecord = data[data.length - 1];
+        const actualMeter = lastRecord.curr > 0 ? lastRecord.curr : lastRecord.prev;
 
-        document.getElementById('totalKwh').innerText = `${totalKwh.toFixed(1)} кВт·ч`;
+        document.getElementById('totalKwh').innerText = `${totalKwh} кВт·ч`;
+        document.getElementById('periodRange').innerText = `${data[0].date.replace('_', ' ')} — ${lastRecord.date.replace('_', ' ')}`;
+        
         document.getElementById('totalCost').innerText = `${totalCost.toFixed(2)} BYN`;
-        document.getElementById('lastKwh').innerText = `${lastRecord.consumption.toFixed(1)} кВт·ч`;
-        document.getElementById('lastMeter').innerText = lastRecord.curr;
+        document.getElementById('avgCost').innerText = `~${(totalCost / activeKwhRecords.length).toFixed(2)} BYN/мес`;
 
-        // Подготовка данных для графиков (берем последние 12 записей)
+        document.getElementById('lastKwh').innerText = `${lastActiveKwh.consumption} кВт·ч`;
+        document.getElementById('lastKwhDate').innerText = lastActiveKwh.date.replace('_', ' ');
+
+        document.getElementById('lastMeter').innerText = actualMeter;
+        document.getElementById('lastMeterDate').innerText = lastRecord.date.replace('_', ' ');
+
+        // Берем последние 12 заполненных месяцев для графиков и убираем нижнее подчеркивание в датах
         const recentData = data.slice(-12);
-        const labels = recentData.map(item => item.date);
-        const kwhValues = recentData.map(item => item.consumption);
-        const costValues = recentData.map(item => item.cost);
+        const labels = recentData.map(item => item.date.replace('_', ' '));
+        const kwhValues = recentData.map(item => Number(item.consumption) || 0);
+        const costValues = recentData.map(item => Number(item.cost) || 0);
 
-        // График потребления
         new Chart(document.getElementById('consumptionChart'), {
           type: 'bar',
           data: {
@@ -121,7 +160,6 @@
           options: { responsive: true }
         });
 
-        // График стоимости
         new Chart(document.getElementById('costChart'), {
           type: 'line',
           data: {
@@ -139,7 +177,7 @@
         });
       })
       .catch(err => {
-        document.getElementById('loader').innerText = "Ошибка загрузки данных: " + err;
+        document.getElementById('loader').innerText = "Ошибка загрузки: " + err.message;
       });
   </script>
 </body>
