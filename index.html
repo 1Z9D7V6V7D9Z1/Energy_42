@@ -104,8 +104,6 @@
       })
       .then(rawData => {
         const loader = document.getElementById('loader');
-        
-        // Оставляем только те месяцы, где есть хоть какие-то данные (расход, оплата или показания)
         const data = rawData.filter(item => item.consumption > 0 || item.cost > 0 || item.curr > 0);
 
         if (!data.length) {
@@ -116,15 +114,12 @@
         loader.style.display = 'none';
         document.getElementById('dashboard').style.display = 'block';
 
-        // Общие суммы
         const totalKwh = data.reduce((sum, item) => sum + (Number(item.consumption) || 0), 0);
         const totalCost = data.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
 
-        // Находим последнюю запись с ненулевым расходом (чтобы не брать незакрытый месяц с 0 кВт·ч)
         const activeKwhRecords = data.filter(item => item.consumption > 0);
         const lastActiveKwh = activeKwhRecords[activeKwhRecords.length - 1] || data[data.length - 1];
 
-        // Находим актуальные показания счетчика (берем curr, а если он 0 в текущем месяце — берем prev)
         const lastRecord = data[data.length - 1];
         const actualMeter = lastRecord.curr > 0 ? lastRecord.curr : lastRecord.prev;
 
@@ -140,7 +135,6 @@
         document.getElementById('lastMeter').innerText = actualMeter;
         document.getElementById('lastMeterDate').innerText = lastRecord.date.replace('_', ' ');
 
-        // Берем последние 12 заполненных месяцев для графиков и убираем нижнее подчеркивание в датах
         const recentData = data.slice(-12);
         const labels = recentData.map(item => item.date.replace('_', ' '));
         const kwhValues = recentData.map(item => Number(item.consumption) || 0);
