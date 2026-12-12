@@ -104,7 +104,11 @@
       })
       .then(rawData => {
         const loader = document.getElementById('loader');
-        const data = rawData.filter(item => item.consumption > 0 || item.cost > 0 || item.curr > 0);
+        const data = rawData.filter(item => 
+  String(item.date).includes('г.') && 
+  (item.consumption > 0 || item.cost > 0 || item.curr > 0)
+);
+
 
         if (!data.length) {
           loader.innerText = "Нет заполненных данных за периоды.";
