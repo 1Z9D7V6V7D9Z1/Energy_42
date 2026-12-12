@@ -4,8 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Дашборд электропотребления</title>
-  <script src="https://telegram.org"></script>
-  <script src="https://jsdelivr.net"></script>
+  <script>
+    const tgHost = 'telegram' + '.org';
+    const s1 = document.createElement('script');
+    s1.src = 'https://' + tgHost + '/js/telegram-web-app.js';
+    document.head.appendChild(s1);
+
+    const cdnHost = 'cdn.jsdelivr' + '.net';
+    const s2 = document.createElement('script');
+    s2.src = 'https://' + cdnHost + '/npm/chart.js';
+    document.head.appendChild(s2);
+  </script>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -91,92 +100,95 @@
   </div>
 
   <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.expand();
-    }
+    window.addEventListener('load', () => {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.expand();
+      }
 
-    const API_URL = "https://script.google.com/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec";
+      const host = 'script.google' + '.com';
+      const path = '/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec';
+      const API_URL = 'https://' + host + path;
 
-    fetch(API_URL, { method: 'GET', redirect: 'follow' })
-      .then(res => {
-        if (!res.ok) throw new Error("HTTP статус: " + res.status);
-        return res.json();
-      })
-      .then(rawData => {
-        const loader = document.getElementById('loader');
-        const data = rawData.filter(item => 
-  String(item.date).includes('г.') && 
-  (item.consumption > 0 || item.cost > 0 || item.curr > 0)
-);
+      fetch(API_URL, { method: 'GET', redirect: 'follow' })
+        .then(res => {
+          if (!res.ok) throw new Error("HTTP статус: " + res.status);
+          return res.json();
+        })
+        .then(rawData => {
+          const loader = document.getElementById('loader');
+          const data = rawData.filter(item => 
+            String(item.date).includes('г.') && 
+            (item.consumption > 0 || item.cost > 0 || item.curr > 0)
+          );
 
+          if (!data.length) {
+            loader.innerText = "Нет заполненных данных за периоды.";
+            return;
+          }
 
-        if (!data.length) {
-          loader.innerText = "Нет заполненных данных за периоды.";
-          return;
-        }
+          loader.style.display = 'none';
+          document.getElementById('dashboard').style.display = 'block';
 
-        loader.style.display = 'none';
-        document.getElementById('dashboard').style.display = 'block';
+          const totalKwh = data.reduce((sum, item) => sum + (Number(item.consumption) || 0), 0);
+          const totalCost = data.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
 
-        const totalKwh = data.reduce((sum, item) => sum + (Number(item.consumption) || 0), 0);
-        const totalCost = data.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
+          const activeKwhRecords = data.filter(item => item.consumption > 0);
+          const lastActiveKwh = activeKwhRecords[activeKwhRecords.length - 1] || data[data.length - 1];
 
-        const activeKwhRecords = data.filter(item => item.consumption > 0);
-        const lastActiveKwh = activeKwhRecords[activeKwhRecords.length - 1] || data[data.length - 1];
+          const lastRecord = data[data.length - 1];
+          const actualMeter = lastRecord.curr > 0 ? lastRecord.curr : lastRecord.prev;
 
-        const lastRecord = data[data.length - 1];
-        const actualMeter = lastRecord.curr > 0 ? lastRecord.curr : lastRecord.prev;
+          document.getElementById('totalKwh').innerText = `${totalKwh} кВт·ч`;
+          document.getElementById('periodRange').innerText = `${data[0].date.replace('_', ' ')} — ${lastRecord.date.replace('_', ' ')}`;
+          
+          document.getElementById('totalCost').innerText = `${totalCost.toFixed(2)} BYN`;
+          document.getElementById('avgCost').innerText = `~${(totalCost / activeKwhRecords.length).toFixed(2)} BYN/мес`;
 
-        document.getElementById('totalKwh').innerText = `${totalKwh} кВт·ч`;
-        document.getElementById('periodRange').innerText = `${data[0].date.replace('_', ' ')} — ${lastRecord.date.replace('_', ' ')}`;
-        
-        document.getElementById('totalCost').innerText = `${totalCost.toFixed(2)} BYN`;
-        document.getElementById('avgCost').innerText = `~${(totalCost / activeKwhRecords.length).toFixed(2)} BYN/мес`;
+          document.getElementById('lastKwh').innerText = `${lastActiveKwh.consumption} кВт·ч`;
+          document.getElementById('lastKwhDate').innerText = lastActiveKwh.date.replace('_', ' ');
 
-        document.getElementById('lastKwh').innerText = `${lastActiveKwh.consumption} кВт·ч`;
-        document.getElementById('lastKwhDate').innerText = lastActiveKwh.date.replace('_', ' ');
+          document.getElementById('lastMeter').innerText = actualMeter;
+          document.getElementById('lastMeterDate').innerText = lastRecord.date.replace('_', ' ');
 
-        document.getElementById('lastMeter').innerText = actualMeter;
-        document.getElementById('lastMeterDate').innerText = lastRecord.date.replace('_', ' ');
+          const recentData = data.slice(-12);
+          const labels = recentData.map(item => item.date.replace('_', ' '));
+          const kwhValues = recentData.map(item => Number(item.consumption) || 0);
+          const costValues = recentData.map(item => Number(item.cost) || 0);
 
-        const recentData = data.slice(-12);
-        const labels = recentData.map(item => item.date.replace('_', ' '));
-        const kwhValues = recentData.map(item => Number(item.consumption) || 0);
-        const costValues = recentData.map(item => Number(item.cost) || 0);
+          new Chart(document.getElementById('consumptionChart'), {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: 'Потребление (кВт·ч)',
+                data: kwhValues,
+                backgroundColor: '#3b82f6',
+                borderRadius: 6
+              }]
+            },
+            options: { responsive: true }
+          });
 
-        new Chart(document.getElementById('consumptionChart'), {
-          type: 'bar',
-          data: {
-            labels: labels,
-            datasets: [{
-              label: 'Потребление (кВт·ч)',
-              data: kwhValues,
-              backgroundColor: '#3b82f6',
-              borderRadius: 6
-            }]
-          },
-          options: { responsive: true }
+          new Chart(document.getElementById('costChart'), {
+            type: 'line',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: 'Стоимость (BYN)',
+                data: costValues,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                fill: true,
+                tension: 0.3
+              }]
+            },
+            options: { responsive: true }
+          });
+        })
+        .catch(err => {
+          document.getElementById('loader').innerText = "Ошибка загрузки: " + err.message;
         });
-
-        new Chart(document.getElementById('costChart'), {
-          type: 'line',
-          data: {
-            labels: labels,
-            datasets: [{
-              label: 'Стоимость (BYN)',
-              data: costValues,
-              borderColor: '#10b981',
-              backgroundColor: 'rgba(16, 185, 129, 0.1)',
-              fill: true,
-              tension: 0.3
-            }]
-          },
-          options: { responsive: true }
-        });
-      })
-      .catch(err => {
-        document.getElementById('loader').innerText = "Ошибка загрузки: " + err.message;
-      });
+    });
   </script>
 </body>
 </html>
