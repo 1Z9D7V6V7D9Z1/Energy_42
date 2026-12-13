@@ -5,212 +5,175 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Дашборд электропотребления</title>
   <script>
-    const s1 = document.createElement('script');
-    s1.src = 'https://' + 'telegram' + '.org/js/telegram-web-app.js';
-    document.head.appendChild(s1);
-    const s2 = document.createElement('script');
-    s2.src = 'https://' + 'cdn.jsdelivr' + '.net/npm/chart.js';
-    document.head.appendChild(s2);
+    ['telegram.org/js/telegram-web-app.js', 'cdn.jsdelivr.net/npm/chart.js'].forEach(u => {
+      const s = document.createElement('script');
+      s.src = 'https://' + u;
+      document.head.appendChild(s);
+    });
   </script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: var(--tg-theme-bg-color, #ffffff); color: var(--tg-theme-text-color, #222222); margin: 0; padding: 16px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-    .card, .box { background-color: var(--tg-theme-secondary-bg-color, #f4f4f5); padding: 14px; border-radius: 12px; }
-    .box { margin-bottom: 16px; }
-    .card-title { font-size: 12px; color: var(--tg-theme-hint-color, #707579); margin-bottom: 4px; }
-    .card-value { font-size: 18px; font-weight: 700; }
-    .card-sub { font-size: 11px; color: var(--tg-theme-hint-color, #707579); margin-top: 2px; }
-    .box-header { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-    .year-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .year-btn { width: auto; margin: 0; padding: 4px 10px; font-size: 12px; border-radius: 6px; border: none; background-color: rgba(128,128,128,0.15); color: var(--tg-theme-text-color, #222); cursor: pointer; }
-    .year-btn.active { background-color: var(--tg-theme-button-color, #3b82f6); color: var(--tg-theme-button-text-color, #fff); }
-    .year-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 4px; }
-    .year-stat-item { background-color: var(--tg-theme-bg-color, #fff); padding: 10px; border-radius: 8px; }
-    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .field-label { display: block; font-size: 11px; color: var(--tg-theme-hint-color, #707579); margin-bottom: 4px; }
-    select, input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(128,128,128,0.3); background-color: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #222); font-size: 14px; }
-    input[readonly] { background-color: rgba(128,128,128,0.08); color: var(--tg-theme-hint-color, #707579); border-color: transparent; }
-    .readonly-summary { display: flex; justify-content: space-between; font-size: 12px; padding: 8px 10px; background-color: rgba(128,128,128,0.08); border-radius: 8px; margin-bottom: 10px; color: var(--tg-theme-hint-color, #707579); }
-    .readonly-summary b { color: var(--tg-theme-text-color, #222); }
-    button#saveBtn { width: 100%; padding: 11px; border: none; border-radius: 8px; background-color: var(--tg-theme-button-color, #3b82f6); color: var(--tg-theme-button-text-color, #fff); font-size: 14px; font-weight: 600; cursor: pointer; }
-    button:disabled { opacity: 0.6; }
-    #saveStatus { font-size: 12px; margin-top: 8px; text-align: center; }
-    .table-box { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
-    th { color: var(--tg-theme-hint-color, #707579); font-weight: 600; padding: 8px 4px; border-bottom: 1px solid rgba(128,128,128,0.2); white-space: nowrap; }
-    td { padding: 9px 4px; border-bottom: 1px solid rgba(128,128,128,0.12); white-space: nowrap; }
-    tr:last-child td { border-bottom: none; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .muted { color: var(--tg-theme-hint-color, #707579); font-size: 11px; }
+    body { font-family: -apple-system, sans-serif; background: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #222); margin: 0; padding: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .card, .box { background: var(--tg-theme-secondary-bg-color, #f4f4f5); padding: 12px; border-radius: 12px; }
+    .box { margin-bottom: 14px; }
+    .lbl { font-size: 11px; color: var(--tg-theme-hint-color, #707579); margin-bottom: 4px; display: block; }
+    .val { font-size: 17px; font-weight: 700; }
+    .sub { font-size: 11px; color: var(--tg-theme-hint-color, #707579); margin-top: 2px; }
+    .hdr { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .ybtn { padding: 4px 9px; font-size: 12px; border-radius: 6px; border: none; background: rgba(128,128,128,0.15); color: inherit; cursor: pointer; }
+    .ybtn.act { background: var(--tg-theme-button-color, #3b82f6); color: var(--tg-theme-button-text-color, #fff); }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    select, input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid rgba(128,128,128,0.3); background: var(--tg-theme-bg-color, #fff); color: inherit; font-size: 14px; }
+    input[readonly] { background: rgba(128,128,128,0.08); color: var(--tg-theme-hint-color, #707579); border-color: transparent; }
+    .sum { display: flex; justify-content: space-between; font-size: 12px; padding: 8px; background: rgba(128,128,128,0.08); border-radius: 8px; margin-bottom: 8px; }
+    #saveBtn { width: 100%; padding: 10px; border: none; border-radius: 8px; background: var(--tg-theme-button-color, #3b82f6); color: var(--tg-theme-button-text-color, #fff); font-size: 14px; font-weight: 600; cursor: pointer; }
+    #saveBtn:disabled { opacity: 0.6; }
+    #st { font-size: 12px; margin-top: 6px; text-align: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 3px; border-bottom: 1px solid rgba(128,128,128,0.15); white-space: nowrap; }
+    th { color: var(--tg-theme-hint-color, #707579); text-align: left; }
+    .num { text-align: right; }
+    .mut { color: var(--tg-theme-hint-color, #707579); font-size: 11px; }
     #loader { text-align: center; padding: 40px; color: var(--tg-theme-hint-color, #707579); }
   </style>
 </head>
 <body>
   <div id="loader">Загрузка данных из таблицы...</div>
-  <div id="dashboard" style="display: none;">
+  <div id="dash" style="display:none">
     <div class="grid">
-      <div class="card"><div class="card-title">Потребление (всего)</div><div class="card-value" id="totalKwh">0 кВт·ч</div><div class="card-sub" id="periodRange"></div></div>
-      <div class="card"><div class="card-title">Оплата (всего)</div><div class="card-value" id="totalCost">0 BYN</div><div class="card-sub" id="avgCost"></div></div>
-      <div class="card"><div class="card-title">Показания (основной)</div><div class="card-value" id="lastMeter">0</div><div class="card-sub" id="lastKwhInfo"></div></div>
-      <div class="card"><div class="card-title">Текущие PZ-IoT</div><div class="card-value" id="lastPzMeter">0</div><div class="card-sub" id="lastPzDate"></div></div>
+      <div class="card"><div class="lbl">Потребление (всего)</div><div class="val" id="tKwh">0</div><div class="sub" id="pRng"></div></div>
+      <div class="card"><div class="lbl">Оплата (всего)</div><div class="val" id="tCost">0</div><div class="sub" id="aCost"></div></div>
+      <div class="card"><div class="lbl">Показания (основной)</div><div class="val" id="lMet">0</div><div class="sub" id="lKwh"></div></div>
+      <div class="card"><div class="lbl">Текущие PZ-IoT</div><div class="val" id="lPz">0</div><div class="sub" id="lPzD"></div></div>
     </div>
-
     <div class="box">
-      <div class="box-header"><span>Итоги за год</span><div class="year-tabs" id="yearTabs"></div></div>
-      <div class="year-stats">
-        <div class="year-stat-item"><div class="card-title">Потребление за год</div><div class="card-value" id="yearKwh">0 кВт·ч</div></div>
-        <div class="year-stat-item"><div class="card-title">Оплата за год</div><div class="card-value" id="yearCost">0.00 BYN</div></div>
+      <div class="hdr"><span>Итоги за год</span><div class="tabs" id="yTabs"></div></div>
+      <div class="grid" style="margin:0">
+        <div class="card" style="background:var(--tg-theme-bg-color,#fff)"><div class="lbl">Потребление</div><div class="val" id="yKwh">0</div></div>
+        <div class="card" style="background:var(--tg-theme-bg-color,#fff)"><div class="lbl">Оплата</div><div class="val" id="yCost">0</div></div>
       </div>
     </div>
-
     <div class="box">
-      <div class="box-header">Ввод текущих показаний</div>
-      <div class="form-row-2">
-        <div><label class="field-label" for="monthSelect">Период (месяц/год)</label><select id="monthSelect"></select></div>
-        <div><label class="field-label" for="prevReadonly">Предыдущие (авто)</label><input type="text" id="prevReadonly" readonly></div>
+      <div class="hdr">Ввод текущих показаний</div>
+      <div class="row2">
+        <div><label class="lbl">Период</label><select id="mSel"></select></div>
+        <div><label class="lbl">Предыдущие</label><input id="pIn" readonly></div>
       </div>
-      <div class="form-row-2">
-        <div><label class="field-label" for="currInput">Текущие (изменить)</label><input type="number" id="currInput" inputmode="decimal" step="any" placeholder="Ввести"></div>
-        <div><label class="field-label" for="pzCurrInput">Текущие PZ-IoT (изменить)</label><input type="number" id="pzCurrInput" inputmode="decimal" step="any" placeholder="Ввести"></div>
+      <div class="row2">
+        <div><label class="lbl">Текущие (изм.)</label><input type="number" id="cIn" step="any"></div>
+        <div><label class="lbl">PZ-IoT (изм.)</label><input type="number" id="pzIn" step="any"></div>
       </div>
-      <div class="readonly-summary">
-        <span>Потребление: <b id="rowKwhInfo">0 кВт·ч</b></span>
-        <span>Оплата: <b id="rowCostInfo">0.00 BYN</b></span>
-      </div>
+      <div class="sum"><span>Расход: <b id="rKwh">0 кВт·ч</b></span><span>Оплата: <b id="rCost">0.00 BYN</b></span></div>
       <button id="saveBtn">Сохранить показания</button>
-      <div id="saveStatus"></div>
+      <div id="st"></div>
     </div>
-
-    <div class="box"><canvas id="consumptionChart"></canvas></div>
-    <div class="box"><canvas id="costChart"></canvas></div>
-
-    <div class="box table-box">
-      <div class="box-header">История по месяцам</div>
-      <table>
-        <thead><tr><th>Период</th><th class="num">Показания</th><th class="num">PZ-IoT</th><th class="num">кВт·ч</th><th class="num">BYN</th></tr></thead>
-        <tbody id="historyTableBody"></tbody>
-      </table>
+    <div class="box"><canvas id="c1"></canvas></div>
+    <div class="box"><canvas id="c2"></canvas></div>
+    <div class="box" style="overflow-x:auto">
+      <div class="hdr">История по месяцам</div>
+      <table><thead><tr><th>Период</th><th class="num">Основной</th><th class="num">PZ-IoT</th><th class="num">кВт·ч</th><th class="num">BYN</th></tr></thead><tbody id="tb"></tbody></table>
     </div>
   </div>
-
   <script>
-    let kwhChart = null, costChart = null, allRawRows = [], activeRows = [], selectedYear = '';
-    const API_URL = 'https://' + 'script.google' + '.com/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec';
+    let ch1 = null, ch2 = null, rawRows = [], actRows = [], selYr = '';
+    const API = 'https://' + 'script.google' + '.com/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec';
 
-    function fillFormFields() {
-      const row = allRawRows.find(r => r.date === document.getElementById('monthSelect').value);
-      if (!row) return;
-      document.getElementById('prevReadonly').value = row.prev;
-      document.getElementById('currInput').value = row.curr !== 0 ? row.curr : '';
-      document.getElementById('pzCurrInput').value = row.pzCurr !== 0 ? row.pzCurr : '';
-      document.getElementById('rowKwhInfo').innerText = `${row.consumption} кВт·ч`;
-      document.getElementById('rowCostInfo').innerText = `${Number(row.cost).toFixed(2)} BYN`;
+
+    function fillForm() {
+      const r = rawRows.find(x => x.date === document.getElementById('mSel').value);
+      if (!r) return;
+      document.getElementById('pIn').value = r.prev;
+      document.getElementById('cIn').value = r.curr || '';
+      document.getElementById('pzIn').value = r.pzCurr || '';
+      document.getElementById('rKwh').innerText = `${r.consumption} кВт·ч`;
+      document.getElementById('rCost').innerText = `${Number(r.cost).toFixed(2)} BYN`;
     }
 
-    function renderYearStats(year) {
-      selectedYear = year;
-      document.querySelectorAll('.year-btn').forEach(b => b.classList.toggle('active', b.dataset.year === year));
-      const yRows = activeRows.filter(i => String(i.date).includes(year));
-      document.getElementById('yearKwh').innerText = `${yRows.reduce((s, i) => s + (Number(i.consumption) || 0), 0)} кВт·ч`;
-      document.getElementById('yearCost').innerText = `${yRows.reduce((s, i) => s + (Number(i.cost) || 0), 0).toFixed(2)} BYN`;
+    function setYear(y) {
+      selYr = y;
+      document.querySelectorAll('.ybtn').forEach(b => b.classList.toggle('act', b.dataset.y === y));
+      const rows = actRows.filter(x => String(x.date).includes(y));
+      document.getElementById('yKwh').innerText = `${rows.reduce((s, x) => s + (Number(x.consumption) || 0), 0)} кВт·ч`;
+      document.getElementById('yCost').innerText = `${rows.reduce((s, x) => s + (Number(x.cost) || 0), 0).toFixed(2)} BYN`;
     }
 
-    function loadData() {
-      fetch(API_URL, { method: 'GET', redirect: 'follow' })
-        .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-        .then(rawData => {
-          allRawRows = rawData.filter(i => String(i.date).includes('г.'));
-          activeRows = allRawRows.filter(i => i.consumption > 0 || i.cost > 0 || i.curr > 0 || i.pzCurr > 0);
-          if (!activeRows.length) { document.getElementById('loader').innerText = "Нет данных."; return; }
+    function load() {
+      fetch(API, { redirect: 'follow' }).then(r => r.json()).then(data => {
+        rawRows = data.filter(x => String(x.date).includes('г.'));
+        actRows = rawRows.filter(x => x.consumption > 0 || x.cost > 0 || x.curr > 0 || x.pzCurr > 0);
+        if (!actRows.length) { document.getElementById('loader').innerText = 'Нет данных'; return; }
 
-          document.getElementById('loader').style.display = 'none';
-          document.getElementById('dashboard').style.display = 'block';
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('dash').style.display = 'block';
 
-          const sel = document.getElementById('monthSelect');
-          const curSel = sel.value;
-          sel.innerHTML = '';
-          allRawRows.forEach(i => {
-            const o = document.createElement('option');
-            o.value = i.date; o.text = i.date.replace('_', ' ');
-            sel.appendChild(o);
-          });
+        const sel = document.getElementById('mSel'), prevSel = sel.value;
+        sel.innerHTML = '';
+        rawRows.forEach(x => { const o = document.createElement('option'); o.value = x.date; o.text = x.date.replace('_', ' '); sel.appendChild(o); });
+        const last = actRows[actRows.length - 1];
+        sel.value = prevSel || last.date;
+        fillForm();
 
-          const last = activeRows[activeRows.length - 1];
-          sel.value = curSel || last.date;
-          fillFormFields();
+        const totK = actRows.reduce((s, x) => s + (Number(x.consumption) || 0), 0);
+        const totC = actRows.reduce((s, x) => s + (Number(x.cost) || 0), 0);
+        const actK = actRows.filter(x => x.consumption > 0);
+        const lastK = actK[actK.length - 1] || last;
+        const pzList = actRows.filter(x => x.pzCurr > 0);
+        const lastPz = pzList[pzList.length - 1];
 
-          const totKwh = activeRows.reduce((s, i) => s + (Number(i.consumption) || 0), 0);
-          const totCost = activeRows.reduce((s, i) => s + (Number(i.cost) || 0), 0);
-          const actKwh = activeRows.filter(i => i.consumption > 0);
-          const lastKwh = actKwh[actKwh.length - 1] || last;
-          const pzRecs = activeRows.filter(i => i.pzCurr > 0);
-          const lastPz = pzRecs[pzRecs.length - 1];
+        document.getElementById('tKwh').innerText = `${totK} кВт·ч`;
+        document.getElementById('pRng').innerText = `${actRows[0].date.replace('_', ' ')} — ${last.date.replace('_', ' ')}`;
+        document.getElementById('tCost').innerText = `${totC.toFixed(2)} BYN`;
+        document.getElementById('aCost').innerText = `~${(totC / (actK.length || 1)).toFixed(2)} BYN/мес`;
+        document.getElementById('lMet').innerText = last.curr > 0 ? last.curr : last.prev;
+        document.getElementById('lKwh').innerText = `${lastK.consumption} кВт·ч (${lastK.date.replace('_', ' ')})`;
+        document.getElementById('lPz').innerText = lastPz ? lastPz.pzCurr : '—';
+        document.getElementById('lPzD').innerText = lastPz ? lastPz.date.replace('_', ' ') : '';
 
-          document.getElementById('totalKwh').innerText = `${totKwh} кВт·ч`;
-          document.getElementById('periodRange').innerText = `${activeRows[0].date.replace('_', ' ')} — ${last.date.replace('_', ' ')}`;
-                    document.getElementById('totalCost').innerText = `${totCost.toFixed(2)} BYN`;
-          document.getElementById('avgCost').innerText = `~${(totCost / (actKwh.length || 1)).toFixed(2)} BYN/мес`;
-          document.getElementById('lastMeter').innerText = last.curr > 0 ? last.curr : last.prev;
-          document.getElementById('lastKwhInfo').innerText = `Расход: ${lastKwh.consumption} кВт·ч (${lastKwh.date.replace('_', ' ')})`;
-          document.getElementById('lastPzMeter').innerText = lastPz ? lastPz.pzCurr : '—';
-          document.getElementById('lastPzDate').innerText = lastPz ? lastPz.date.replace('_', ' ') : 'Нет данных';
+        const yrs = [...new Set(actRows.map(x => (String(x.date).match(/20\d{2}/) || [])[0]).filter(Boolean))].sort();
+        const tabs = document.getElementById('yTabs');
+        tabs.innerHTML = '';
+        yrs.forEach(y => { const b = document.createElement('button'); b.className = 'ybtn'; b.dataset.y = y; b.innerText = y; b.onclick = () => setYear(y); tabs.appendChild(b); });
+        if (yrs.length) setYear(selYr || yrs[yrs.length - 1]);
 
-          const yrs = Array.from(new Set(activeRows.map(i => (String(i.date).match(/20\d{2}/) || [])[0]).filter(Boolean))).sort();
-          const tabs = document.getElementById('yearTabs');
-          tabs.innerHTML = '';
-          yrs.forEach(y => {
-            const b = document.createElement('button');
-            b.className = 'year-btn'; b.dataset.year = y; b.innerText = y;
-            b.onclick = () => renderYearStats(y);
-            tabs.appendChild(b);
-          });
-          if (yrs.length) renderYearStats(selectedYear || yrs[yrs.length - 1]);
+        const tb = document.getElementById('tb');
+        tb.innerHTML = '';
+        [...actRows].reverse().forEach(x => {
+          const tr = document.createElement('tr');
+          const m = x.curr > 0 ? `<span class="mut">${x.prev}→</span><b>${x.curr}</b>` : `<span class="mut">${x.prev}→—</span>`;
+          tr.innerHTML = `<td>${x.date.replace('_', ' ').replace('г.', '')}</td><td class="num">${m}</td><td class="num">${x.pzCurr > 0 ? '<b>' + x.pzCurr + '</b>' : '—'}</td><td class="num">${x.consumption > 0 ? '<b>' + x.consumption + '</b>' : '—'}</td><td class="num">${Number(x.cost).toFixed(2)}</td>`;
+          tb.appendChild(tr);
+        });
 
-          const tbody = document.getElementById('historyTableBody');
-          tbody.innerHTML = '';
-          [...activeRows].reverse().forEach(i => {
-            const tr = document.createElement('tr');
-            const mRange = i.curr > 0 ? `<span class="muted">${i.prev}→</span><b>${i.curr}</b>` : `<span class="muted">${i.prev}→—</span>`;
-            tr.innerHTML = `<td>${i.date.replace('_', ' ').replace('г.', '')}</td><td class="num">${mRange}</td><td class="num">${i.pzCurr > 0 ? '<b>' + i.pzCurr + '</b>' : '—'}</td><td class="num">${i.consumption > 0 ? '<b>' + i.consumption + '</b>' : '—'}</td><td class="num">${i.cost > 0 ? Number(i.cost).toFixed(2) : '0.00'}</td>`;
-            tbody.appendChild(tr);
-          });
-
-          const rec = activeRows.slice(-12);
-          const lbls = rec.map(i => i.date.replace('_', ' '));
-          if (kwhChart) kwhChart.destroy();
-          kwhChart = new Chart(document.getElementById('consumptionChart'), { type: 'bar', data: { labels: lbls, datasets: [{ label: 'Потребление (кВт·ч)', data: rec.map(i => Number(i.consumption) || 0), backgroundColor: '#3b82f6', borderRadius: 6 }] }, options: { responsive: true } });
-          if (costChart) costChart.destroy();
-          costChart = new Chart(document.getElementById('costChart'), { type: 'line', data: { labels: lbls, datasets: [{ label: 'Стоимость (BYN)', data: rec.map(i => Number(i.cost) || 0), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.3 }] }, options: { responsive: true } });
-        })
-        .catch(e => { document.getElementById('loader').innerText = "Ошибка: " + e.message; });
+        const rec = actRows.slice(-12), lbls = rec.map(x => x.date.replace('_', ' '));
+        if (ch1) ch1.destroy();
+        ch1 = new Chart(document.getElementById('c1'), { type: 'bar', data: { labels: lbls, datasets: [{ label: 'кВт·ч', data: rec.map(x => Number(x.consumption) || 0), backgroundColor: '#3b82f6' }] } });
+                ch2 = new Chart(document.getElementById('c2'), { type: 'line', data: { labels: lbls, datasets: [{ label: 'BYN', data: rec.map(x => Number(x.cost) || 0), borderColor: '#10b981', tension: 0.3 }] } });
+      }).catch(e => { document.getElementById('loader').innerText = 'Ошибка: ' + e.message; });
     }
 
     window.addEventListener('load', () => {
       if (window.Telegram && window.Telegram.WebApp) window.Telegram.WebApp.expand();
-      loadData();
-      document.getElementById('monthSelect').addEventListener('change', fillFormFields);
+      load();
+      document.getElementById('mSel').addEventListener('change', fillForm);
       document.getElementById('saveBtn').addEventListener('click', () => {
-        const dVal = document.getElementById('monthSelect').value;
-        const cVal = document.getElementById('currInput').value;
-        const pVal = document.getElementById('pzCurrInput').value;
-        const btn = document.getElementById('saveBtn'), st = document.getElementById('saveStatus');
-        if (cVal === '' && pVal === '') { st.style.color = '#ef4444'; st.innerText = 'Введите показания!'; return; }
-        btn.disabled = true; btn.innerText = 'Сохранение...'; st.innerText = '';
-        const payload = { date: dVal };
-        if (cVal !== '') payload.curr = Number(cVal);
-        if (pVal !== '') payload.pzCurr = Number(pVal);
-        fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
-          .then(r => r.json())
-          .then(r => {
+        const d = document.getElementById('mSel').value, c = document.getElementById('cIn').value, p = document.getElementById('pzIn').value;
+        const btn = document.getElementById('saveBtn'), st = document.getElementById('st');
+        if (c === '' && p === '') { st.style.color = '#ef4444'; st.innerText = 'Введите данные'; return; }
+        btn.disabled = true; btn.innerText = 'Сохранение...';
+        const body = { date: d };
+        if (c !== '') body.curr = Number(c);
+        if (p !== '') body.pzCurr = Number(p);
+        fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+          .then(r => r.json()).then(r => {
             btn.disabled = false; btn.innerText = 'Сохранить показания';
-            if (r.status === 'ok') { st.style.color = '#10b981'; st.innerText = `Сохранено (${dVal.replace('_', ' ')})!`; loadData(); }
-            else { st.style.color = '#ef4444'; st.innerText = 'Ошибка: ' + (r.message || 'сбой'); }
-          })
-          .catch(e => { btn.disabled = false; btn.innerText = 'Сохранить показания'; st.style.color = '#ef4444'; st.innerText = 'Сбой сети: ' + e.message; });
+            st.style.color = r.status === 'ok' ? '#10b981' : '#ef4444';
+            st.innerText = r.status === 'ok' ? 'Сохранено!' : ('Ошибка: ' + r.message);
+            if (r.status === 'ok') load();
+          }).catch(e => { btn.disabled = false; btn.innerText = 'Сохранить показания'; st.style.color = '#ef4444'; st.innerText = e.message; });
       });
     });
   </script>
 </body>
 </html>
 
- 
