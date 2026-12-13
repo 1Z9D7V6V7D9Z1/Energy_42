@@ -5,296 +5,101 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Дашборд электропотребления</title>
   <script>
-    const tgHost = 'telegram' + '.org';
     const s1 = document.createElement('script');
-    s1.src = 'https://' + tgHost + '/js/telegram-web-app.js';
+    s1.src = 'https://' + 'telegram' + '.org/js/telegram-web-app.js';
     document.head.appendChild(s1);
-
-    const cdnHost = 'cdn.jsdelivr' + '.net';
     const s2 = document.createElement('script');
-    s2.src = 'https://' + cdnHost + '/npm/chart.js';
+    s2.src = 'https://' + 'cdn.jsdelivr' + '.net/npm/chart.js';
     document.head.appendChild(s2);
   </script>
   <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--tg-theme-bg-color, #ffffff);
-      color: var(--tg-theme-text-color, #222222);
-      margin: 0;
-      padding: 16px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .card, .box {
-      background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
-      padding: 14px;
-      border-radius: 12px;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: var(--tg-theme-bg-color, #ffffff); color: var(--tg-theme-text-color, #222222); margin: 0; padding: 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .card, .box { background-color: var(--tg-theme-secondary-bg-color, #f4f4f5); padding: 14px; border-radius: 12px; }
     .box { margin-bottom: 16px; }
-    .card-title {
-      font-size: 12px;
-      color: var(--tg-theme-hint-color, #707579);
-      margin-bottom: 4px;
-    }
-    .card-value {
-      font-size: 18px;
-      font-weight: 700;
-    }
-    .card-sub {
-      font-size: 11px;
-      color: var(--tg-theme-hint-color, #707579);
-      margin-top: 2px;
-    }
-    .box-header {
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .year-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .year-btn {
-      width: auto;
-      margin: 0;
-      padding: 4px 10px;
-      font-size: 12px;
-      border-radius: 6px;
-      border: none;
-      background-color: rgba(128, 128, 128, 0.15);
-      color: var(--tg-theme-text-color, #222222);
-      cursor: pointer;
-    }
-    .year-btn.active {
-      background-color: var(--tg-theme-button-color, #3b82f6);
-      color: var(--tg-theme-button-text-color, #ffffff);
-    }
-    .year-stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      padding-top: 4px;
-    }
-    .year-stat-item {
-      background-color: var(--tg-theme-bg-color, #ffffff);
-      padding: 10px;
-      border-radius: 8px;
-    }
-    .form-row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .field-label {
-      display: block;
-      font-size: 11px;
-      color: var(--tg-theme-hint-color, #707579);
-      margin-bottom: 4px;
-    }
-    select, input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(128, 128, 128, 0.3);
-      background-color: var(--tg-theme-bg-color, #ffffff);
-      color: var(--tg-theme-text-color, #222222);
-      font-size: 14px;
-    }
-    input[readonly] {
-      background-color: rgba(128, 128, 128, 0.08);
-      color: var(--tg-theme-hint-color, #707579);
-      border-color: transparent;
-    }
-    .readonly-summary {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      padding: 8px 10px;
-      background-color: rgba(128, 128, 128, 0.08);
-      border-radius: 8px;
-      margin-bottom: 10px;
-      color: var(--tg-theme-hint-color, #707579);
-    }
-    .readonly-summary b {
-      color: var(--tg-theme-text-color, #222222);
-    }
-    button#saveBtn {
-      width: 100%;
-      padding: 11px;
-      border: none;
-      border-radius: 8px;
-      background-color: var(--tg-theme-button-color, #3b82f6);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    #saveStatus {
-      font-size: 12px;
-      margin-top: 8px;
-      text-align: center;
-    }
+    .card-title { font-size: 12px; color: var(--tg-theme-hint-color, #707579); margin-bottom: 4px; }
+    .card-value { font-size: 18px; font-weight: 700; }
+    .card-sub { font-size: 11px; color: var(--tg-theme-hint-color, #707579); margin-top: 2px; }
+    .box-header { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .year-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .year-btn { width: auto; margin: 0; padding: 4px 10px; font-size: 12px; border-radius: 6px; border: none; background-color: rgba(128,128,128,0.15); color: var(--tg-theme-text-color, #222); cursor: pointer; }
+    .year-btn.active { background-color: var(--tg-theme-button-color, #3b82f6); color: var(--tg-theme-button-text-color, #fff); }
+    .year-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 4px; }
+    .year-stat-item { background-color: var(--tg-theme-bg-color, #fff); padding: 10px; border-radius: 8px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .field-label { display: block; font-size: 11px; color: var(--tg-theme-hint-color, #707579); margin-bottom: 4px; }
+    select, input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(128,128,128,0.3); background-color: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #222); font-size: 14px; }
+    input[readonly] { background-color: rgba(128,128,128,0.08); color: var(--tg-theme-hint-color, #707579); border-color: transparent; }
+    .readonly-summary { display: flex; justify-content: space-between; font-size: 12px; padding: 8px 10px; background-color: rgba(128,128,128,0.08); border-radius: 8px; margin-bottom: 10px; color: var(--tg-theme-hint-color, #707579); }
+    .readonly-summary b { color: var(--tg-theme-text-color, #222); }
+    button#saveBtn { width: 100%; padding: 11px; border: none; border-radius: 8px; background-color: var(--tg-theme-button-color, #3b82f6); color: var(--tg-theme-button-text-color, #fff); font-size: 14px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.6; }
+    #saveStatus { font-size: 12px; margin-top: 8px; text-align: center; }
     .table-box { overflow-x: auto; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      text-align: left;
-    }
-    th {
-      color: var(--tg-theme-hint-color, #707579);
-      font-weight: 600;
-      padding: 8px 4px;
-      border-bottom: 1px solid rgba(128, 128, 128, 0.2);
-      white-space: nowrap;
-    }
-    td {
-      padding: 9px 4px;
-      border-bottom: 1px solid rgba(128, 128, 128, 0.12);
-      white-space: nowrap;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th { color: var(--tg-theme-hint-color, #707579); font-weight: 600; padding: 8px 4px; border-bottom: 1px solid rgba(128,128,128,0.2); white-space: nowrap; }
+    td { padding: 9px 4px; border-bottom: 1px solid rgba(128,128,128,0.12); white-space: nowrap; }
     tr:last-child td { border-bottom: none; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .muted { color: var(--tg-theme-hint-color, #707579); font-size: 11px; }
-    #loader {
-      text-align: center;
-      padding: 40px;
-      color: var(--tg-theme-hint-color, #707579);
-      word-break: break-word;
-    }
+    #loader { text-align: center; padding: 40px; color: var(--tg-theme-hint-color, #707579); }
   </style>
 </head>
 <body>
-
   <div id="loader">Загрузка данных из таблицы...</div>
-
   <div id="dashboard" style="display: none;">
     <div class="grid">
-      <div class="card">
-        <div class="card-title">Потребление (всего)</div>
-        <div class="card-value" id="totalKwh">0 кВт·ч</div>
-        <div class="card-sub" id="periodRange"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">Оплата (всего)</div>
-        <div class="card-value" id="totalCost">0 BYN</div>
-        <div class="card-sub" id="avgCost"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">Показания (основной)</div>
-        <div class="card-value" id="lastMeter">0</div>
-        <div class="card-sub" id="lastKwhInfo"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">Текущие PZ-IoT</div>
-        <div class="card-value" id="lastPzMeter">0</div>
-        <div class="card-sub" id="lastPzDate"></div>
-      </div>
+      <div class="card"><div class="card-title">Потребление (всего)</div><div class="card-value" id="totalKwh">0 кВт·ч</div><div class="card-sub" id="periodRange"></div></div>
+      <div class="card"><div class="card-title">Оплата (всего)</div><div class="card-value" id="totalCost">0 BYN</div><div class="card-sub" id="avgCost"></div></div>
+      <div class="card"><div class="card-title">Показания (основной)</div><div class="card-value" id="lastMeter">0</div><div class="card-sub" id="lastKwhInfo"></div></div>
+      <div class="card"><div class="card-title">Текущие PZ-IoT</div><div class="card-value" id="lastPzMeter">0</div><div class="card-sub" id="lastPzDate"></div></div>
     </div>
 
     <div class="box">
-      <div class="box-header">
-        <span>Итоги за год</span>
-        <div class="year-tabs" id="yearTabs"></div>
-      </div>
+      <div class="box-header"><span>Итоги за год</span><div class="year-tabs" id="yearTabs"></div></div>
       <div class="year-stats">
-        <div class="year-stat-item">
-          <div class="card-title">Потребление за год</div>
-          <div class="card-value" id="yearKwh">0 кВт·ч</div>
-        </div>
-        <div class="year-stat-item">
-          <div class="card-title">Оплата за год</div>
-          <div class="card-value" id="yearCost">0.00 BYN</div>
-        </div>
+        <div class="year-stat-item"><div class="card-title">Потребление за год</div><div class="card-value" id="yearKwh">0 кВт·ч</div></div>
+        <div class="year-stat-item"><div class="card-title">Оплата за год</div><div class="card-value" id="yearCost">0.00 BYN</div></div>
       </div>
     </div>
 
     <div class="box">
       <div class="box-header">Ввод текущих показаний</div>
-      
       <div class="form-row-2">
-        <div>
-          <label class="field-label" for="monthSelect">Период (месяц/год)</label>
-          <select id="monthSelect"></select>
-        </div>
-        <div>
-          <label class="field-label" for="prevReadonly">Предыдущие (авто)</label>
-          <input type="text" id="prevReadonly" readonly>
-        </div>
+        <div><label class="field-label" for="monthSelect">Период (месяц/год)</label><select id="monthSelect"></select></div>
+        <div><label class="field-label" for="prevReadonly">Предыдущие (авто)</label><input type="text" id="prevReadonly" readonly></div>
       </div>
-
       <div class="form-row-2">
-        <div>
-          <label class="field-label" for="currInput">Текущие (изменить)</label>
-          <input type="number" id="currInput" inputmode="decimal" step="any" placeholder="Ввести">
-        </div>
-        <div>
-          <label class="field-label" for="pzCurrInput">Текущие PZ-IoT (изменить)</label>
-          <input type="number" id="pzCurrInput" inputmode="decimal" step="any" placeholder="Ввести">
-        </div>
+        <div><label class="field-label" for="currInput">Текущие (изменить)</label><input type="number" id="currInput" inputmode="decimal" step="any" placeholder="Ввести"></div>
+        <div><label class="field-label" for="pzCurrInput">Текущие PZ-IoT (изменить)</label><input type="number" id="pzCurrInput" inputmode="decimal" step="any" placeholder="Ввести"></div>
       </div>
-
       <div class="readonly-summary">
         <span>Потребление: <b id="rowKwhInfo">0 кВт·ч</b></span>
         <span>Оплата: <b id="rowCostInfo">0.00 BYN</b></span>
       </div>
-
       <button id="saveBtn">Сохранить показания</button>
       <div id="saveStatus"></div>
     </div>
 
-    <div class="box">
-      <canvas id="consumptionChart"></canvas>
-    </div>
-
-    <div class="box">
-      <canvas id="costChart"></canvas>
-    </div>
+    <div class="box"><canvas id="consumptionChart"></canvas></div>
+    <div class="box"><canvas id="costChart"></canvas></div>
 
     <div class="box table-box">
       <div class="box-header">История по месяцам</div>
       <table>
-        <thead>
-          <tr>
-            <th>Период</th>
-            <th class="num">Показания</th>
-            <th class="num">PZ-IoT</th>
-            <th class="num">кВт·ч</th>
-            <th class="num">BYN</th>
-          </tr>
-        </thead>
+        <thead><tr><th>Период</th><th class="num">Показания</th><th class="num">PZ-IoT</th><th class="num">кВт·ч</th><th class="num">BYN</th></tr></thead>
         <tbody id="historyTableBody"></tbody>
       </table>
     </div>
   </div>
 
   <script>
-    let kwhChartInstance = null;
-    let costChartInstance = null;
-    let allRawRows = [];
-    let activeDataRows = [];
-    let selectedYear = '';
-
-    const host = 'script.google' + '.com';
-    const path = '/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec';
-    const API_URL = 'https://' + host + path;
+    let kwhChart = null, costChart = null, allRawRows = [], activeRows = [], selectedYear = '';
+    const API_URL = 'https://' + 'script.google' + '.com/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec';
 
     function fillFormFields() {
-      const selectedDate = document.getElementById('monthSelect').value;
-      const row = allRawRows.find(r => r.date === selectedDate);
+      const row = allRawRows.find(r => r.date === document.getElementById('monthSelect').value);
       if (!row) return;
-
       document.getElementById('prevReadonly').value = row.prev;
       document.getElementById('currInput').value = row.curr !== 0 ? row.curr : '';
       document.getElementById('pzCurrInput').value = row.pzCurr !== 0 ? row.pzCurr : '';
@@ -304,189 +109,43 @@
 
     function renderYearStats(year) {
       selectedYear = year;
-      document.querySelectorAll('.year-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.year === year);
-      });
-
-      const yearRows = activeDataRows.filter(item => String(item.date).includes(year));
-      const yKwh = yearRows.reduce((sum, item) => sum + (Number(item.consumption) || 0), 0);
-      const yCost = yearRows.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
-
-      document.getElementById('yearKwh').innerText = `${yKwh} кВт·ч`;
-      document.getElementById('yearCost').innerText = `${yCost.toFixed(2)} BYN`;
+      document.querySelectorAll('.year-btn').forEach(b => b.classList.toggle('active', b.dataset.year === year));
+      const yRows = activeRows.filter(i => String(i.date).includes(year));
+      document.getElementById('yearKwh').innerText = `${yRows.reduce((s, i) => s + (Number(i.consumption) || 0), 0)} кВт·ч`;
+      document.getElementById('yearCost').innerText = `${yRows.reduce((s, i) => s + (Number(i.cost) || 0), 0).toFixed(2)} BYN`;
     }
 
-    function loadDashboardData() {
+    function loadData() {
       fetch(API_URL, { method: 'GET', redirect: 'follow' })
-        .then(res => {
-          if (!res.ok) throw new Error("HTTP статус: " + res.status);
-          return res.json();
-        })
+        .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then(rawData => {
-allRawRows = rawData.filter(item => String(item.date).includes('г.'));
-const loader = document.getElementById('loader');
-activeDataRows = allRawRows.filter(item =>
-item.consumption > 0 || item.cost > 0 || item.curr > 0 || item.pzCurr > 0
-);
-if (!activeDataRows.length) {
-loader.innerText = "Нет заполненных данных за периоды.";
-return;
-}
- loader.style.display = 'none';
-document.getElementById('dashboard').style.display = 'block';
-const select = document.getElementById('monthSelect');
-const currentSelected = select.value;
-select.innerHTML = '';
-allRawRows.forEach(item => {
-const opt = document.createElement('option');
-opt.value = item.date;
-opt.text = item.date.replace('_', ' ');
-select.appendChild(opt);
-}); 
- const lastRecord = activeDataRows[activeDataRows.length - 1];
-select.value = currentSelected || lastRecord.date;
-fillFormFields();
-const totalKwh = activeDataRows.reduce((sum, item) => sum + (Number(item.consumption) || 0), 0);
-const totalCost = activeDataRows.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
-const activeKwhRecords = activeDataRows.filter(item => item.consumption > 0);
-const lastActiveKwh = activeKwhRecords[activeKwhRecords.length - 1] || lastRecord;  
-     const actualMeter = lastRecord.curr > 0 ? lastRecord.curr : lastRecord.prev;
-const pzRecords = activeDataRows.filter(item => item.pzCurr > 0);
-const lastPzRecord = pzRecords[pzRecords.length - 1];
-document.getElementById('totalKwh').innerText = ${totalKwh} кВт·ч;
-document.getElementById('periodRange').innerText = ${activeDataRows[0].date.replace('_', ' ')} — ${lastRecord.date.replace('_', ' ')};
-document.getElementById('totalCost').innerText = ${totalCost.toFixed(2)} BYN;
-document.getElementById('avgCost').innerText = ~${(totalCost / (activeKwhRecords.length || 1)).toFixed(2)} BYN/мес;
-          document.getElementById('lastMeter').innerText = actualMeter;
-document.getElementById('lastKwhInfo').innerText = Расход: ${lastActiveKwh.consumption} кВт·ч (${lastActiveKwh.date.replace('_', ' ')});
-document.getElementById('lastPzMeter').innerText = lastPzRecord ? lastPzRecord.pzCurr : '—';
-document.getElementById('lastPzDate').innerText = lastPzRecord ? lastPzRecord.date.replace('_', ' ') : 'Нет данных';
-      const yearsSet = new Set();
-activeDataRows.forEach(item => {
-const match = String(item.date).match(/20\d{2}/);
-if (match) yearsSet.add(match[0]);
-});
-const yearsList = Array.from(yearsSet).sort();
-const yearTabs = document.getElementById('yearTabs');
-yearTabs.innerHTML = '';
-yearsList.forEach(yr => {
-const btn = document.createElement('button');
-btn.className = 'year-btn';
-btn.dataset.year = yr;
-btn.innerText = yr;
-btn.onclick = () => renderYearStats(yr);
-yearTabs.appendChild(btn);
-});
-if (yearsList.length) {
-renderYearStats(selectedYear || yearsList[yearsList.length - 1]);
-}
- const tbody = document.getElementById('historyTableBody');
-tbody.innerHTML = '';
-[...activeDataRows].reverse().forEach(item => {
-const tr = document.createElement('tr');
-const cleanDate = item.date.replace('_', ' ').replace('г.', '');
-const meterRange = item.curr > 0
-? <span class="muted">${item.prev}→</span><b>${item.curr}</b>
-: <span class="muted">${item.prev}→—</span>;
-const pzText = item.pzCurr > 0 ? <b>${item.pzCurr}</b> : '—';
-const kwhText = item.consumption > 0 ? <b>${item.consumption}</b> : '—';
-const costText = item.cost > 0 ? ${Number(item.cost).toFixed(2)} : '0.00';
-tr.innerHTML = `
-${cleanDate}
-${meterRange}
-${pzText}
-${kwhText}
-${costText}
-`;
-tbody.appendChild(tr);
-}); 
- const recentData = activeDataRows.slice(-12);
-const labels = recentData.map(item => item.date.replace('_', ' '));
-const kwhValues = recentData.map(item => Number(item.consumption) || 0);
-const costValues = recentData.map(item => Number(item.cost) || 0);
-if (kwhChartInstance) kwhChartInstance.destroy();
-kwhChartInstance = new Chart(document.getElementById('consumptionChart'), {
-type: 'bar',
-data: {
-labels: labels,
-datasets: [{
-label: 'Потребление (кВт·ч)',
-data: kwhValues,
-backgroundColor: '#3b82f6',
-borderRadius: 6
-}]
-},
-options: { responsive: true }
-});     
-if (costChartInstance) costChartInstance.destroy();
-costChartInstance = new Chart(document.getElementById('costChart'), {
-type: 'line',
-data: {
-labels: labels,
-datasets: [{
-label: 'Стоимость (BYN)',
-data: costValues,
-borderColor: '#10b981',
-backgroundColor: 'rgba(16, 185, 129, 0.1)',
-fill: true,
-tension: 0.3
-}]
-},
-options: { responsive: true }
-});
-})
-.catch(err => {
-document.getElementById('loader').innerText = "Ошибка загрузки: " + err.message;
-});
-}    
-window.addEventListener('load', () => {
-if (window.Telegram && window.Telegram.WebApp) {
-window.Telegram.WebApp.expand();
-}
-loadDashboardData();
-document.getElementById('monthSelect').addEventListener('change', fillFormFields);
-document.getElementById('saveBtn').addEventListener('click', () => {
-const dateVal = document.getElementById('monthSelect').value;
-const currVal = document.getElementById('currInput').value;
-const pzCurrVal = document.getElementById('pzCurrInput').value;
-const btn = document.getElementById('saveBtn');
-const status = document.getElementById('saveStatus');
-if (currVal === '' && pzCurrVal === '') {
-status.style.color = '#ef4444';
-status.innerText = 'Введите текущие показания или PZ-IoT!';
-return;
-}   
-btn.disabled = true;
-btn.innerText = 'Сохранение...';
-status.innerText = '';
-const payload = { date: dateVal };
-if (currVal !== '') payload.curr = Number(currVal);
-if (pzCurrVal !== '') payload.pzCurr = Number(pzCurrVal);
-fetch(API_URL, {
-method: 'POST',
-redirect: 'follow',
-headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-body: JSON.stringify(payload)
-})
-.then(res => res.json())
-.then(res => {
-btn.disabled = false;
-btn.innerText = 'Сохранить показания';
-if (res.status === 'ok') {
-status.style.color = '#10b981';
-status.innerText = Сохранено (${dateVal.replace('_', ' ')})!;
-loadDashboardData();
-} else {
-status.style.color = '#ef4444';
-status.innerText = 'Ошибка: ' + (res.message || 'неизвестная ошибка');
-}
-})  
- .catch(err => {
-btn.disabled = false;
-btn.innerText = 'Сохранить показания';
-status.style.color = '#ef4444';
-status.innerText = 'Сбой сети: ' + err.message;
-});
-});
-});
-   
+          allRawRows = rawData.filter(i => String(i.date).includes('г.'));
+          activeRows = allRawRows.filter(i => i.consumption > 0 || i.cost > 0 || i.curr > 0 || i.pzCurr > 0);
+          if (!activeRows.length) { document.getElementById('loader').innerText = "Нет данных."; return; }
+
+          document.getElementById('loader').style.display = 'none';
+          document.getElementById('dashboard').style.display = 'block';
+
+          const sel = document.getElementById('monthSelect');
+          const curSel = sel.value;
+          sel.innerHTML = '';
+          allRawRows.forEach(i => {
+            const o = document.createElement('option');
+            o.value = i.date; o.text = i.date.replace('_', ' ');
+            sel.appendChild(o);
+          });
+
+          const last = activeRows[activeRows.length - 1];
+          sel.value = curSel || last.date;
+          fillFormFields();
+
+          const totKwh = activeRows.reduce((s, i) => s + (Number(i.consumption) || 0), 0);
+          const totCost = activeRows.reduce((s, i) => s + (Number(i.cost) || 0), 0);
+          const actKwh = activeRows.filter(i => i.consumption > 0);
+          const lastKwh = actKwh[actKwh.length - 1] || last;
+          const pzRecs = activeRows.filter(i => i.pzCurr > 0);
+          const lastPz = pzRecs[pzRecs.length - 1];
+
+          document.getElementById('totalKwh').innerText = `${totKwh} кВт·ч`;
+          document.getElementById('periodRange').innerText = `${activeRows[0].date.replace('_', ' ')} — ${last.date.replace('_', ' ')}`;
+          document.getElementById('totalCost').innerText = `${totCost.toFixed(2)} BYN`;
