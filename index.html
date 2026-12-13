@@ -45,7 +45,7 @@
       <div class="card"><div class="lbl">Потребление (всего)</div><div class="val" id="tKwh">0</div><div class="sub" id="pRng"></div></div>
       <div class="card"><div class="lbl">Оплата (всего)</div><div class="val" id="tCost">0</div><div class="sub" id="aCost"></div></div>
       <div class="card"><div class="lbl">Показания (основной)</div><div class="val" id="lMet">0</div><div class="sub" id="lKwh"></div></div>
-      <div class="card"><div class="lbl">Текущие PZ-IoT</div><div class="val" id="lPz">0</div><div class="sub" id="lPzD"></div></div>
+      <div class="card"><div class="lbl">PZ-IoT (всего)</div><div class="val" id="lPz">0</div><div class="sub" id="lPzD"></div></div>
     </div>
     <div class="box">
       <div class="hdr"><span>Итоги за год</span><div class="tabs" id="yTabs"></div></div>
@@ -77,8 +77,9 @@
   </div>
   <script>
     let ch1 = null, ch2 = null, rawRows = [], actRows = [], selYr = '';
-    const API = 'https://' + 'script.google' + '.com/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec';
-
+    const host = 'script.google' + '.com';
+    const path = '/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec';
+    const API = 'https://' + host + path;
 
     function fillForm() {
       const r = rawRows.find(x => x.date === document.getElementById('mSel').value);
@@ -116,6 +117,7 @@
 
         const totK = actRows.reduce((s, x) => s + (Number(x.consumption) || 0), 0);
         const totC = actRows.reduce((s, x) => s + (Number(x.cost) || 0), 0);
+        const totPz = actRows.reduce((s, x) => s + (Number(x.pzCurr) || 0), 0);
         const actK = actRows.filter(x => x.consumption > 0);
         const lastK = actK[actK.length - 1] || last;
         const pzList = actRows.filter(x => x.pzCurr > 0);
@@ -126,9 +128,9 @@
         document.getElementById('tCost').innerText = `${totC.toFixed(2)} BYN`;
         document.getElementById('aCost').innerText = `~${(totC / (actK.length || 1)).toFixed(2)} BYN/мес`;
         document.getElementById('lMet').innerText = last.curr > 0 ? last.curr : last.prev;
-        document.getElementById('lKwh').innerText = `${lastK.consumption} кВт·ч (${lastK.date.replace('_', ' ')})`;
-        document.getElementById('lPz').innerText = lastPz ? lastPz.pzCurr : '—';
-        document.getElementById('lPzD').innerText = lastPz ? lastPz.date.replace('_', ' ') : '';
+        document.getElementById('lKwh').innerText = `Крайний: ${lastK.consumption} кВт·ч`;
+        document.getElementById('lPz').innerText = `${totPz.toFixed(2)} кВт·ч`;
+        document.getElementById('lPzD').innerText = lastPz ? `Крайний: ${lastPz.pzCurr} кВт·ч` : '';
 
         const yrs = [...new Set(actRows.map(x => (String(x.date).match(/20\d{2}/) || [])[0]).filter(Boolean))].sort();
         const tabs = document.getElementById('yTabs');
@@ -148,7 +150,8 @@
         const rec = actRows.slice(-12), lbls = rec.map(x => x.date.replace('_', ' '));
         if (ch1) ch1.destroy();
         ch1 = new Chart(document.getElementById('c1'), { type: 'bar', data: { labels: lbls, datasets: [{ label: 'кВт·ч', data: rec.map(x => Number(x.consumption) || 0), backgroundColor: '#3b82f6' }] } });
-                ch2 = new Chart(document.getElementById('c2'), { type: 'line', data: { labels: lbls, datasets: [{ label: 'BYN', data: rec.map(x => Number(x.cost) || 0), borderColor: '#10b981', tension: 0.3 }] } });
+        if (ch2) ch2.destroy();
+        ch2 = new Chart(document.getElementById('c2'), { type: 'line', data: { labels: lbls, datasets: [{ label: 'BYN', data: rec.map(x => Number(x.cost) || 0), borderColor: '#10b981', tension: 0.3 }] } });
       }).catch(e => { document.getElementById('loader').innerText = 'Ошибка: ' + e.message; });
     }
 
@@ -176,4 +179,3 @@
   </script>
 </body>
 </html>
-
