@@ -34,9 +34,7 @@
       padding: 14px;
       border-radius: 12px;
     }
-    .box {
-      margin-bottom: 16px;
-    }
+    .box { margin-bottom: 16px; }
     .card-title {
       font-size: 12px;
       color: var(--tg-theme-hint-color, #707579);
@@ -55,23 +53,82 @@
       font-size: 14px;
       font-weight: 700;
       margin-bottom: 10px;
-    }
-    .form-row {
       display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .year-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .year-btn {
+      width: auto;
+      margin: 0;
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: none;
+      background-color: rgba(128, 128, 128, 0.15);
+      color: var(--tg-theme-text-color, #222222);
+      cursor: pointer;
+    }
+    .year-btn.active {
+      background-color: var(--tg-theme-button-color, #3b82f6);
+      color: var(--tg-theme-button-text-color, #ffffff);
+    }
+    .year-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-top: 4px;
+    }
+    .year-stat-item {
+      background-color: var(--tg-theme-bg-color, #ffffff);
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      color: var(--tg-theme-hint-color, #707579);
+      margin-bottom: 4px;
     }
     select, input {
-      flex: 1;
-      padding: 10px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 10px;
       border-radius: 8px;
       border: 1px solid rgba(128, 128, 128, 0.3);
       background-color: var(--tg-theme-bg-color, #ffffff);
       color: var(--tg-theme-text-color, #222222);
       font-size: 14px;
-      min-width: 0;
     }
-    button {
+    input[readonly] {
+      background-color: rgba(128, 128, 128, 0.08);
+      color: var(--tg-theme-hint-color, #707579);
+      border-color: transparent;
+    }
+    .readonly-summary {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 8px 10px;
+      background-color: rgba(128, 128, 128, 0.08);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      color: var(--tg-theme-hint-color, #707579);
+    }
+    .readonly-summary b {
+      color: var(--tg-theme-text-color, #222222);
+    }
+    button#saveBtn {
       width: 100%;
       padding: 11px;
       border: none;
@@ -82,19 +139,13 @@
       font-weight: 600;
       cursor: pointer;
     }
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     #saveStatus {
       font-size: 12px;
       margin-top: 8px;
       text-align: center;
-      color: #10b981;
     }
-    .table-box {
-      overflow-x: auto;
-    }
+    .table-box { overflow-x: auto; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -136,30 +187,70 @@
         <div class="card-sub" id="periodRange"></div>
       </div>
       <div class="card">
-        <div class="card-title">Стоимость (всего)</div>
+        <div class="card-title">Оплата (всего)</div>
         <div class="card-value" id="totalCost">0 BYN</div>
         <div class="card-sub" id="avgCost"></div>
       </div>
       <div class="card">
-        <div class="card-title">Крайний расход</div>
-        <div class="card-value" id="lastKwh">0 кВт·ч</div>
-        <div class="card-sub" id="lastKwhDate"></div>
+        <div class="card-title">Показания (основной)</div>
+        <div class="card-value" id="lastMeter">0</div>
+        <div class="card-sub" id="lastKwhInfo"></div>
       </div>
       <div class="card">
-        <div class="card-title">Актуальные показания</div>
-        <div class="card-value" id="lastMeter">0</div>
-        <div class="card-sub" id="lastMeterDate"></div>
+        <div class="card-title">Текущие PZ-IoT</div>
+        <div class="card-value" id="lastPzMeter">0</div>
+        <div class="card-sub" id="lastPzDate"></div>
       </div>
     </div>
 
-    <!-- Блок ввода и корректировки показаний -->
     <div class="box">
-      <div class="box-header">Внести / изменить показания</div>
-      <div class="form-row">
-        <select id="monthSelect"></select>
-        <input type="number" id="meterInput" placeholder="Текущие" inputmode="numeric">
+      <div class="box-header">
+        <span>Итоги за год</span>
+        <div class="year-tabs" id="yearTabs"></div>
       </div>
-      <button id="saveBtn">Сохранить в таблицу</button>
+      <div class="year-stats">
+        <div class="year-stat-item">
+          <div class="card-title">Потребление за год</div>
+          <div class="card-value" id="yearKwh">0 кВт·ч</div>
+        </div>
+        <div class="year-stat-item">
+          <div class="card-title">Оплата за год</div>
+          <div class="card-value" id="yearCost">0.00 BYN</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-header">Ввод текущих показаний</div>
+      
+      <div class="form-row-2">
+        <div>
+          <label class="field-label" for="monthSelect">Период (месяц/год)</label>
+          <select id="monthSelect"></select>
+        </div>
+        <div>
+          <label class="field-label" for="prevReadonly">Предыдущие (авто)</label>
+          <input type="text" id="prevReadonly" readonly>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div>
+          <label class="field-label" for="currInput">Текущие (изменить)</label>
+          <input type="number" id="currInput" inputmode="decimal" step="any" placeholder="Ввести">
+        </div>
+        <div>
+          <label class="field-label" for="pzCurrInput">Текущие PZ-IoT (изменить)</label>
+          <input type="number" id="pzCurrInput" inputmode="decimal" step="any" placeholder="Ввести">
+        </div>
+      </div>
+
+      <div class="readonly-summary">
+        <span>Потребление: <b id="rowKwhInfo">0 кВт·ч</b></span>
+        <span>Оплата: <b id="rowCostInfo">0.00 BYN</b></span>
+      </div>
+
+      <button id="saveBtn">Сохранить показания</button>
       <div id="saveStatus"></div>
     </div>
 
@@ -172,12 +263,13 @@
     </div>
 
     <div class="box table-box">
-      <div class="box-header">История показаний по месяцам</div>
+      <div class="box-header">История по месяцам</div>
       <table>
         <thead>
           <tr>
             <th>Период</th>
             <th class="num">Показания</th>
+            <th class="num">PZ-IoT</th>
             <th class="num">кВт·ч</th>
             <th class="num">BYN</th>
           </tr>
@@ -191,10 +283,38 @@
     let kwhChartInstance = null;
     let costChartInstance = null;
     let allRawRows = [];
+    let activeDataRows = [];
+    let selectedYear = '';
 
     const host = 'script.google' + '.com';
     const path = '/macros/s/AKfycbxI3KJHmZ4j6TeKXhw93ekYPH09TwKedFnNodk9MGH87KEiR85LJqxywCKaUnqr6t4T9g/exec';
     const API_URL = 'https://' + host + path;
+
+    function fillFormFields() {
+      const selectedDate = document.getElementById('monthSelect').value;
+      const row = allRawRows.find(r => r.date === selectedDate);
+      if (!row) return;
+
+      document.getElementById('prevReadonly').value = row.prev;
+      document.getElementById('currInput').value = row.curr !== 0 ? row.curr : '';
+      document.getElementById('pzCurrInput').value = row.pzCurr !== 0 ? row.pzCurr : '';
+      document.getElementById('rowKwhInfo').innerText = `${row.consumption} кВт·ч`;
+      document.getElementById('rowCostInfo').innerText = `${Number(row.cost).toFixed(2)} BYN`;
+    }
+
+    function renderYearStats(year) {
+      selectedYear = year;
+      document.querySelectorAll('.year-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.year === year);
+      });
+
+      const yearRows = activeDataRows.filter(item => String(item.date).includes(year));
+      const yKwh = yearRows.reduce((sum, item) => sum + (Number(item.consumption) || 0), 0);
+      const yCost = yearRows.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
+
+      document.getElementById('yearKwh').innerText = `${yKwh} кВт·ч`;
+      document.getElementById('yearCost').innerText = `${yCost.toFixed(2)} BYN`;
+    }
 
     function loadDashboardData() {
       fetch(API_URL, { method: 'GET', redirect: 'follow' })
@@ -203,91 +323,170 @@
           return res.json();
         })
         .then(rawData => {
-          allRawRows = rawData.filter(item => String(item.date).includes('г.'));
-          const loader = document.getElementById('loader');
-          const data = allRawRows.filter(item => item.consumption > 0 || item.cost > 0 || item.curr > 0);
-
-          if (!data.length) {
-            loader.innerText = "Нет заполненных данных за периоды.";
-            return;
-          }
-
-          loader.style.display = 'none';
-          document.getElementById('dashboard').style.display = 'block';
-
-          // Заполняем выпадающий список месяцев для корректировки
-          const select = document.getElementById('monthSelect');
-          const currentSelected = select.value;
-          select.innerHTML = '';
-          
-          allRawRows.forEach(item => {
-            const opt = document.createElement('option');
-            opt.value = item.date;
-            opt.text = item.date.replace('_', ' ');
-            select.appendChild(opt);
-          });
-
-          // По умолчанию выбираем последний непустой месяц (например, Ноябрь 2026)
-          const lastRecord = data[data.length - 1];
-          select.value = currentSelected || lastRecord.date;
-          updateInputPlaceholder();
-
-          // Обновляем карточки
-          const totalKwh = data.reduce((sum, item) => sum + (Number(item.consumption) || 0), 0);
-          const totalCost = data.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
-          const activeKwhRecords = data.filter(item => item.consumption > 0);
-          const lastActiveKwh = activeKwhRecords[activeKwhRecords.length - 1] || lastRecord;
-          const actualMeter = lastRecord.curr > 0 ? lastRecord.curr : lastRecord.prev;
-
-          document.getElementById('totalKwh').innerText = `${totalKwh} кВт·ч`;
-          document.getElementById('periodRange').innerText = `${data[0].date.replace('_', ' ')} — ${lastRecord.date.replace('_', ' ')}`;
-          document.getElementById('totalCost').innerText = `${totalCost.toFixed(2)} BYN`;
-          document.getElementById('avgCost').innerText = `~${(totalCost / activeKwhRecords.length).toFixed(2)} BYN/мес`;
-          document.getElementById('lastKwh').innerText = `${lastActiveKwh.consumption} кВт·ч`;
-          document.getElementById('lastKwhDate').innerText = lastActiveKwh.date.replace('_', ' ');
+allRawRows = rawData.filter(item => String(item.date).includes('г.'));
+const loader = document.getElementById('loader');
+activeDataRows = allRawRows.filter(item =>
+item.consumption > 0 || item.cost > 0 || item.curr > 0 || item.pzCurr > 0
+);
+if (!activeDataRows.length) {
+loader.innerText = "Нет заполненных данных за периоды.";
+return;
+}
+ loader.style.display = 'none';
+document.getElementById('dashboard').style.display = 'block';
+const select = document.getElementById('monthSelect');
+const currentSelected = select.value;
+select.innerHTML = '';
+allRawRows.forEach(item => {
+const opt = document.createElement('option');
+opt.value = item.date;
+opt.text = item.date.replace('_', ' ');
+select.appendChild(opt);
+}); 
+ const lastRecord = activeDataRows[activeDataRows.length - 1];
+select.value = currentSelected || lastRecord.date;
+fillFormFields();
+const totalKwh = activeDataRows.reduce((sum, item) => sum + (Number(item.consumption) || 0), 0);
+const totalCost = activeDataRows.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
+const activeKwhRecords = activeDataRows.filter(item => item.consumption > 0);
+const lastActiveKwh = activeKwhRecords[activeKwhRecords.length - 1] || lastRecord;  
+     const actualMeter = lastRecord.curr > 0 ? lastRecord.curr : lastRecord.prev;
+const pzRecords = activeDataRows.filter(item => item.pzCurr > 0);
+const lastPzRecord = pzRecords[pzRecords.length - 1];
+document.getElementById('totalKwh').innerText = ${totalKwh} кВт·ч;
+document.getElementById('periodRange').innerText = ${activeDataRows[0].date.replace('_', ' ')} — ${lastRecord.date.replace('_', ' ')};
+document.getElementById('totalCost').innerText = ${totalCost.toFixed(2)} BYN;
+document.getElementById('avgCost').innerText = ~${(totalCost / (activeKwhRecords.length || 1)).toFixed(2)} BYN/мес;
           document.getElementById('lastMeter').innerText = actualMeter;
-          document.getElementById('lastMeterDate').innerText = lastRecord.date.replace('_', ' ');
-
-          // Таблица
-          const tbody = document.getElementById('historyTableBody');
-          tbody.innerHTML = '';
-          [...data].reverse().forEach(item => {
-            const tr = document.createElement('tr');
-            const cleanDate = item.date.replace('_', ' ').replace('г.', '');
-            const meterRange = item.curr > 0 
-              ? `<span class="muted">${item.prev} →</span> <b>${item.curr}</b>` 
-              : `<span class="muted">${item.prev} → —</span>`;
-            const kwhText = item.consumption > 0 ? `<b>${item.consumption}</b>` : '—';
-            const costText = item.cost > 0 ? `${Number(item.cost).toFixed(2)}` : '0.00';
-
-            tr.innerHTML = `
-              <td>${cleanDate}</td>
-              <td class="num">${meterRange}</td>
-              <td class="num">${kwhText}</td>
-              <td class="num">${costText}</td>
-            `;
-            tbody.appendChild(tr);
-          });
-
-          // Графики (пересоздаем при обновлении)
-          const recentData = data.slice(-12);
-          const labels = recentData.map(item => item.date.replace('_', ' '));
-          const kwhValues = recentData.map(item => Number(item.consumption) || 0);
-          const costValues = recentData.map(item => Number(item.cost) || 0);
-
-          if (kwhChartInstance) kwhChartInstance.destroy();
-          kwhChartInstance = new Chart(document.getElementById('consumptionChart'), {
-            type: 'bar',
-            data: {
-              labels: labels,
-              datasets: [{
-                label: 'Потребление (кВт·ч)',
-                data: kwhValues,
-                backgroundColor: '#3b82f6',
-                borderRadius: 6
-              }]
-            },
-            options: { responsive: true }
-          });
-
-
+document.getElementById('lastKwhInfo').innerText = Расход: ${lastActiveKwh.consumption} кВт·ч (${lastActiveKwh.date.replace('_', ' ')});
+document.getElementById('lastPzMeter').innerText = lastPzRecord ? lastPzRecord.pzCurr : '—';
+document.getElementById('lastPzDate').innerText = lastPzRecord ? lastPzRecord.date.replace('_', ' ') : 'Нет данных';
+      const yearsSet = new Set();
+activeDataRows.forEach(item => {
+const match = String(item.date).match(/20\d{2}/);
+if (match) yearsSet.add(match[0]);
+});
+const yearsList = Array.from(yearsSet).sort();
+const yearTabs = document.getElementById('yearTabs');
+yearTabs.innerHTML = '';
+yearsList.forEach(yr => {
+const btn = document.createElement('button');
+btn.className = 'year-btn';
+btn.dataset.year = yr;
+btn.innerText = yr;
+btn.onclick = () => renderYearStats(yr);
+yearTabs.appendChild(btn);
+});
+if (yearsList.length) {
+renderYearStats(selectedYear || yearsList[yearsList.length - 1]);
+}
+ const tbody = document.getElementById('historyTableBody');
+tbody.innerHTML = '';
+[...activeDataRows].reverse().forEach(item => {
+const tr = document.createElement('tr');
+const cleanDate = item.date.replace('_', ' ').replace('г.', '');
+const meterRange = item.curr > 0
+? <span class="muted">${item.prev}→</span><b>${item.curr}</b>
+: <span class="muted">${item.prev}→—</span>;
+const pzText = item.pzCurr > 0 ? <b>${item.pzCurr}</b> : '—';
+const kwhText = item.consumption > 0 ? <b>${item.consumption}</b> : '—';
+const costText = item.cost > 0 ? ${Number(item.cost).toFixed(2)} : '0.00';
+tr.innerHTML = `
+${cleanDate}
+${meterRange}
+${pzText}
+${kwhText}
+${costText}
+`;
+tbody.appendChild(tr);
+}); 
+ const recentData = activeDataRows.slice(-12);
+const labels = recentData.map(item => item.date.replace('_', ' '));
+const kwhValues = recentData.map(item => Number(item.consumption) || 0);
+const costValues = recentData.map(item => Number(item.cost) || 0);
+if (kwhChartInstance) kwhChartInstance.destroy();
+kwhChartInstance = new Chart(document.getElementById('consumptionChart'), {
+type: 'bar',
+data: {
+labels: labels,
+datasets: [{
+label: 'Потребление (кВт·ч)',
+data: kwhValues,
+backgroundColor: '#3b82f6',
+borderRadius: 6
+}]
+},
+options: { responsive: true }
+});     
+if (costChartInstance) costChartInstance.destroy();
+costChartInstance = new Chart(document.getElementById('costChart'), {
+type: 'line',
+data: {
+labels: labels,
+datasets: [{
+label: 'Стоимость (BYN)',
+data: costValues,
+borderColor: '#10b981',
+backgroundColor: 'rgba(16, 185, 129, 0.1)',
+fill: true,
+tension: 0.3
+}]
+},
+options: { responsive: true }
+});
+})
+.catch(err => {
+document.getElementById('loader').innerText = "Ошибка загрузки: " + err.message;
+});
+}    
+window.addEventListener('load', () => {
+if (window.Telegram && window.Telegram.WebApp) {
+window.Telegram.WebApp.expand();
+}
+loadDashboardData();
+document.getElementById('monthSelect').addEventListener('change', fillFormFields);
+document.getElementById('saveBtn').addEventListener('click', () => {
+const dateVal = document.getElementById('monthSelect').value;
+const currVal = document.getElementById('currInput').value;
+const pzCurrVal = document.getElementById('pzCurrInput').value;
+const btn = document.getElementById('saveBtn');
+const status = document.getElementById('saveStatus');
+if (currVal === '' && pzCurrVal === '') {
+status.style.color = '#ef4444';
+status.innerText = 'Введите текущие показания или PZ-IoT!';
+return;
+}   
+btn.disabled = true;
+btn.innerText = 'Сохранение...';
+status.innerText = '';
+const payload = { date: dateVal };
+if (currVal !== '') payload.curr = Number(currVal);
+if (pzCurrVal !== '') payload.pzCurr = Number(pzCurrVal);
+fetch(API_URL, {
+method: 'POST',
+redirect: 'follow',
+headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+body: JSON.stringify(payload)
+})
+.then(res => res.json())
+.then(res => {
+btn.disabled = false;
+btn.innerText = 'Сохранить показания';
+if (res.status === 'ok') {
+status.style.color = '#10b981';
+status.innerText = Сохранено (${dateVal.replace('_', ' ')})!;
+loadDashboardData();
+} else {
+status.style.color = '#ef4444';
+status.innerText = 'Ошибка: ' + (res.message || 'неизвестная ошибка');
+}
+})  
+ .catch(err => {
+btn.disabled = false;
+btn.innerText = 'Сохранить показания';
+status.style.color = '#ef4444';
+status.innerText = 'Сбой сети: ' + err.message;
+});
+});
+});
+   
