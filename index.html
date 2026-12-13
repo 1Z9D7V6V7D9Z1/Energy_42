@@ -148,5 +148,69 @@
 
           document.getElementById('totalKwh').innerText = `${totKwh} кВт·ч`;
           document.getElementById('periodRange').innerText = `${activeRows[0].date.replace('_', ' ')} — ${last.date.replace('_', ' ')}`;
-          document.getElementById('totalCost').innerText = `${totCost.toFixed(2)} BYN`;
+                    document.getElementById('totalCost').innerText = `${totCost.toFixed(2)} BYN`;
+          document.getElementById('avgCost').innerText = `~${(totCost / (actKwh.length || 1)).toFixed(2)} BYN/мес`;
+          document.getElementById('lastMeter').innerText = last.curr > 0 ? last.curr : last.prev;
+          document.getElementById('lastKwhInfo').innerText = `Расход: ${lastKwh.consumption} кВт·ч (${lastKwh.date.replace('_', ' ')})`;
+          document.getElementById('lastPzMeter').innerText = lastPz ? lastPz.pzCurr : '—';
+          document.getElementById('lastPzDate').innerText = lastPz ? lastPz.date.replace('_', ' ') : 'Нет данных';
+
+          const yrs = Array.from(new Set(activeRows.map(i => (String(i.date).match(/20\d{2}/) || [])[0]).filter(Boolean))).sort();
+          const tabs = document.getElementById('yearTabs');
+          tabs.innerHTML = '';
+          yrs.forEach(y => {
+            const b = document.createElement('button');
+            b.className = 'year-btn'; b.dataset.year = y; b.innerText = y;
+            b.onclick = () => renderYearStats(y);
+            tabs.appendChild(b);
+          });
+          if (yrs.length) renderYearStats(selectedYear || yrs[yrs.length - 1]);
+
+          const tbody = document.getElementById('historyTableBody');
+          tbody.innerHTML = '';
+          [...activeRows].reverse().forEach(i => {
+            const tr = document.createElement('tr');
+            const mRange = i.curr > 0 ? `<span class="muted">${i.prev}→</span><b>${i.curr}</b>` : `<span class="muted">${i.prev}→—</span>`;
+            tr.innerHTML = `<td>${i.date.replace('_', ' ').replace('г.', '')}</td><td class="num">${mRange}</td><td class="num">${i.pzCurr > 0 ? '<b>' + i.pzCurr + '</b>' : '—'}</td><td class="num">${i.consumption > 0 ? '<b>' + i.consumption + '</b>' : '—'}</td><td class="num">${i.cost > 0 ? Number(i.cost).toFixed(2) : '0.00'}</td>`;
+            tbody.appendChild(tr);
+          });
+
+          const rec = activeRows.slice(-12);
+          const lbls = rec.map(i => i.date.replace('_', ' '));
+          if (kwhChart) kwhChart.destroy();
+          kwhChart = new Chart(document.getElementById('consumptionChart'), { type: 'bar', data: { labels: lbls, datasets: [{ label: 'Потребление (кВт·ч)', data: rec.map(i => Number(i.consumption) || 0), backgroundColor: '#3b82f6', borderRadius: 6 }] }, options: { responsive: true } });
+          if (costChart) costChart.destroy();
+          costChart = new Chart(document.getElementById('costChart'), { type: 'line', data: { labels: lbls, datasets: [{ label: 'Стоимость (BYN)', data: rec.map(i => Number(i.cost) || 0), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.3 }] }, options: { responsive: true } });
+        })
+        .catch(e => { document.getElementById('loader').innerText = "Ошибка: " + e.message; });
+    }
+
+    window.addEventListener('load', () => {
+      if (window.Telegram && window.Telegram.WebApp) window.Telegram.WebApp.expand();
+      loadData();
+      document.getElementById('monthSelect').addEventListener('change', fillFormFields);
+      document.getElementById('saveBtn').addEventListener('click', () => {
+        const dVal = document.getElementById('monthSelect').value;
+        const cVal = document.getElementById('currInput').value;
+        const pVal = document.getElementById('pzCurrInput').value;
+        const btn = document.getElementById('saveBtn'), st = document.getElementById('saveStatus');
+        if (cVal === '' && pVal === '') { st.style.color = '#ef4444'; st.innerText = 'Введите показания!'; return; }
+        btn.disabled = true; btn.innerText = 'Сохранение...'; st.innerText = '';
+        const payload = { date: dVal };
+        if (cVal !== '') payload.curr = Number(cVal);
+        if (pVal !== '') payload.pzCurr = Number(pVal);
+        fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+          .then(r => r.json())
+          .then(r => {
+            btn.disabled = false; btn.innerText = 'Сохранить показания';
+            if (r.status === 'ok') { st.style.color = '#10b981'; st.innerText = `Сохранено (${dVal.replace('_', ' ')})!`; loadData(); }
+            else { st.style.color = '#ef4444'; st.innerText = 'Ошибка: ' + (r.message || 'сбой'); }
+          })
+          .catch(e => { btn.disabled = false; btn.innerText = 'Сохранить показания'; st.style.color = '#ef4444'; st.innerText = 'Сбой сети: ' + e.message; });
+      });
+    });
+  </script>
+</body>
+</html>
+
  
